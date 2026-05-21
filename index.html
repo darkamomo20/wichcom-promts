@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Studio & Cohere AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --cohere-color: #385f52;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-primary); color: var(--text-primary); padding: 2rem 1rem; max-width: 1300px; margin: 0 auto; }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+        
+        .logo-container { display: flex; align-items: center; gap: 1rem; }
+        /* Placeholder para mantener el espacio del logo subido por el usuario */
+        .app-logo { width: 50px; height: 50px; background-color: #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #3b82f6; font-size: 1.5rem; border: 1px solid #334155; box-shadow: inset 0 0 10px rgba(59,130,246,0.5); }
+        h1 { font-size: 1.75rem; color: var(--text-primary); font-weight: 700; }
+
+        .header-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .lang-selector { padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border); background-color: var(--bg-card); color: var(--text-primary); font-weight: 500; cursor: pointer; }
+
+        .main-container { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+        @media (min-width: 900px) { .main-container { grid-template-columns: 380px 1fr; } }
+
+        .card { background: var(--bg-card); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); height: fit-content; margin-bottom: 1.5rem; }
+        .card h2 { font-size: 1.25rem; margin-bottom: 1.25rem; }
+
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; font-weight: 500; color: var(--text-secondary); }
+        .form-control { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background-color: #fafafa; color: var(--text-primary); }
+        .form-control:focus { outline: none; border-color: var(--accent); background-color: #fff; }
+        textarea.form-control { resize: vertical; min-height: 110px; }
+
+        .btn { width: 100%; padding: 0.75rem; background-color: var(--accent); color: white; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        .btn:hover { background-color: var(--accent-hover); }
+
+        .table-container { width: 100%; overflow-x: auto; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border); margin-top: 1rem; margin-bottom: 1.5rem; }
+        .prompts-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        .prompts-table th, .prompts-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+        .prompts-table th { background-color: #f1f5f9; color: var(--text-secondary); font-weight: 600; }
+        .prompts-table tr:hover { background-color: #f8fafc; }
+        .cell-content { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: var(--text-secondary); font-style: italic; }
+
+        .section-title-table { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-top: 1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        .ai-card { border-color: #cbd5e1; background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); }
+        .btn-cohere { background-color: var(--cohere-color); color: white; padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 0.75rem; }
+        .btn-cohere:hover { background-color: #27443b; }
+        
+        .btn-copy-response { background-color: #64748b; color: white; padding: 0.5rem 1rem; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-top: 0.75rem; margin-left: 0.5rem; display: none; }
+        .btn-copy-response:hover { background-color: #475569; }
+
+        .ai-response-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 1.25rem; border-radius: 8px; margin-top: 1.25rem; font-size: 0.95rem; line-height: 1.6; display: none; white-space: pre-wrap; color: #1e293b; }
+
+        .tabs { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+        .tab-btn { padding: 0.6rem 1.2rem; background: none; border: none; font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); cursor: pointer; white-space: nowrap; border-radius: 6px; }
+        .tab-btn.active { background-color: var(--accent); color: white; }
+
+        .badge { padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; display: inline-block; }
+        .badge-imagen { background-color: #dbeafe; color: #1e40af; }
+        .badge-codigo { background-color: #fef3c7; color: #92400e; }
+        .badge-video { background-color: #fce7f3; color: #9d174d; }
+        .badge-proyecto { background-color: #e2f5ea; color: #065f46; }
+
+        .table-actions { display: flex; gap: 0.3rem; }
+        .btn-action { padding: 0.4rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; white-space: nowrap; }
+        .btn-clipboard { background-color: #e0f2fe; color: #0369a1; }
+        .btn-copy { background-color: #f1f5f9; color: var(--text-primary); }
+        .btn-edit { background-color: #fef3c7; color: #d97706; }
+        .btn-delete { background-color: #fee2e2; color: #991b1b; }
+
+        [dir="rtl"] { text-align: right; }
+        [dir="rtl"] .prompts-table th, [dir="rtl"] .prompts-table td { text-align: right; }
+        [dir="rtl"] .btn-copy-response { margin-left: 0; margin-right: 0.5rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <!-- LOGO INTEGRADO CON ESTILO RESPETANDO LA IMAGEN DEL USUARIO (WICHCOM W) -->
+            <div class="app-logo">W</div>
+            <h1 id="app-title">Prompt Studio & Wichcom</h1>
+        </div>
+        <div class="header-actions">
+            <select class="lang-selector" id="langSelect" onchange="changeLanguage(this.value)">
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="card">
+                <h2 id="form-heading">Crear Nuevo Prompt</h2>
+                <form id="promptForm" onsubmit="savePrompt(event)">
+                    <div class="form-group">
+                        <label id="lbl-title" for="title">Título / Nombre</label>
+                        <input type="text" id="title" class="form-control" required placeholder="Ej: Mi Prompt Personalizado">
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-category" for="category">Categoría</label>
+                        <select id="category" class="form-control">
+                            <option value="imagen">Imagen</option>
+                            <option value="codigo">Código</option>
+                            <option value="video">Video</option>
+                            <option value="proyecto">Proyecto</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-content" for="content">Contenido del Prompt</label>
+                        <textarea id="content" class="form-control" required placeholder="Escribe la instrucción aquí..."></textarea>
+                    </div>
+                    <button type="submit" class="btn" id="btn-save">Guardar Prompt</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="tabs" id="tabsList">
+                <button class="tab-btn active" onclick="filterCategory('todos')" id="tab-all">Todos</button>
+                <button class="tab-btn" onclick="filterCategory('imagen')" id="tab-img">Imágenes</button>
+                <button class="tab-btn" onclick="filterCategory('codigo')" id="tab-code">Código</button>
+                <button class="tab-btn" onclick="filterCategory('video')" id="tab-vid">Video</button>
+                <button class="tab-btn" onclick="filterCategory('proyecto')" id="tab-proj">Proyectos</button>
+            </div>
+
+            <!-- TABLA 1: BANCO DE PROMPTS CREADOS -->
+            <div class="section-title-table">📋 <span id="lbl-tbl-prompts">Mis Prompts Guardados</span></div>
+            <div class="table-container">
+                <table class="prompts-table">
+                    <thead>
+                        <tr>
+                            <th id="th-name">Nombre</th>
+                            <th id="th-category">Categoría</th>
+                            <th id="th-prompt">Prompt</th>
+                            <th id="th-actions">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="promptsTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="card ai-card">
+                <h2 style="color: var(--cohere-color);">✨ <span id="ai-title">Pruebas con Cohere AI</span></h2>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.75rem;" id="ai-desc">Haz clic en un prompt de la tabla para cargarlo y probarlo en la IA.</p>
+                <textarea id="aiInput" class="form-control" placeholder="Instrucción lista para enviar a Cohere..."></textarea>
+                
+                <button class="btn-cohere" onclick="runCohere()" id="btn-ask-ai">Enviar a Cohere Command-R+</button>
+                <button class="btn-copy-response" onclick="copyCohereResponse(this)" id="btn-copy-res">📋 Copiar Respuesta</button>
+                
+                <div class="ai-response-box" id="aiResponse"></div>
+            </div>
+
+            <!-- NUEVA TABLA SOLICITADA: HISTORIAL DE RESPUESTAS DE COHERE -->
+            <div class="section-title-table" style="margin-top: 2rem;">⏳ <span id="lbl-tbl-history">Historial de Respuestas (Cohere AI)</span></div>
+            <div class="table-container">
+                <table class="prompts-table">
+                    <thead>
+                        <tr>
+                            <th id="th-hist-name">Nombre Identificador</th>
+                            <th id="th-hist-prompt">Instrucción / Prompt</th>
+                            <th id="th-hist-response">Respuesta Generada</th>
+                            <th id="th-hist-actions">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const COHERE_API_KEY = "MUCkATyNjTzU4SnGtCkBYrMcuQGtSt0EuxH1DiJ4";
+
+        const translations = {
+            es: { title: "Prompt Studio & Wichcom", heading: "Crear Nuevo Prompt", lblTitle: "Título / Nombre", lblCategory: "Categoría", lblContent: "Contenido del Prompt", btnSave: "Guardar Prompt", all: "Todos", img: "Imágenes", code: "Código", vid: "Video", proj: "Proyectos", clipboard: "Copiar", copy: "Probar", delete: "Borrar", edit: "Editar Nombre", copied: "¡Copiado!", loaded: "¡Cargado!", aiTitle: "Pruebas con Cohere AI", aiDesc: "Haz clic en un prompt de la tabla para cargarlo y probarlo.", aiBtn: "Enviar a Cohere Command-R+", thName: "Nombre", thCategory: "Categoría", thPrompt: "Prompt", thActions: "Acciones", copyRes: "📋 Copiar Respuesta", tblPrompts: "Mis Prompts Guardados", tblHistory: "Historial de Respuestas (Cohere AI)", thHistName: "Nombre Identificador", thHistPrompt: "Instrucción / Prompt", thHistResponse: "Respuesta Generada", thHistActions: "Acciones", promptRename: "Introduce el nuevo nombre para este registro:", direction: "ltr" },
+            fr: { title: "Prompt Studio & Wichcom", heading: "Créer un Prompt", lblTitle: "Titre", lblCategory: "Catégorie", lblContent: "Contenu", btnSave: "Enregistrer", all: "Tous", img: "Images", code: "Code", vid: "Vidéo", proj: "Projets", clipboard: "Copier", copy: "Tester", delete: "Supprimer", edit: "Modifier le Nom", copied: "Copié !", loaded: "Chargé !", aiTitle: "Console Cohere", aiDesc: "Cliquez sur un prompt pour le tester.", aiBtn: "Envoyer à Cohere", thName: "Nom", thCategory: "Catégorie", thPrompt: "Prompt", thActions: "Actions", copyRes: "📋 Copier Réponse", tblPrompts: "Mes Prompts Enregistrés", tblHistory: "Historique des Réponses (Cohere AI)", thHistName: "Nom Identificateur", thHistPrompt: "Instruction / Prompt", thHistResponse: "Réponse Générée", thHistActions: "Actions", promptRename: "Entrez le nouveau nom pour cet enregistrement :", direction: "ltr" },
+            en: { title: "Prompt Studio & Wichcom", heading: "Create Prompt", lblTitle: "Title", lblCategory: "Category", lblContent: "Content", btnSave: "Save Prompt", all: "All", img: "Images", code: "Code", vid: "Video", proj: "Projects", clipboard: "Copy", copy: "Test", delete: "Delete", edit: "Edit Name", copied: "Copied!", loaded: "Loaded!", aiTitle: "Cohere AI", aiDesc: "Click a prompt in the table to test it.", aiBtn: "Send to Cohere", thName: "Name", thCategory: "Category", thPrompt: "Prompt", thActions: "Actions", copyRes: "📋 Copy Response", tblPrompts: "My Saved Prompts", tblHistory: "Response History (Cohere AI)", thHistName: "Identifier Name", thHistPrompt: "Instruction / Prompt", thHistResponse: "Generated Response", thHistActions: "Actions", promptRename: "Enter the new name for this record:", direction: "ltr" },
+            ar: { title: "استوديو الأوامر و Wichcom", heading: "إنشاء أمر nuevo", lblTitle: "العنوان", lblCategory: "الفئة", lblContent: "المحتوى", btnSave: "حفظ", all: "الكل", img: "صور", code: "برمجة", vid: "فيديو", proj: "مشاريع", clipboard: "نسخ", copy: "تجربة", delete: "حذف", edit: "تعديل الاسم", copied: "تم النسخ!", loaded: "تم!", aiTitle: "كوهير", aiDesc: "اضغط على أمر في الجدول لتجربته.", aiBtn: "إرسال إلى Cohere", thName: "الاسم", thCategory: "الفئة", thPrompt: "الأمر", thActions: "إجراءات", copyRes: "📋 نسخ الإجابة", tblPrompts: "أوامري المحفوظة", tblHistory: "سجل الإجابات (كوهير)", thHistName: "الاسم المعرف", thHistPrompt: "التعليمات", thHistResponse: "الإجابة الناتجة", thHistActions: "إجراءات", promptRename: "أدخل الاسم الجديد لهذا السجل:", direction: "rtl" }
+        };
+
+        let currentCategory = 'todos';
+        let currentLang = 'es';
+        
+        let prompts = JSON.parse(localStorage.getItem('prompts')) || [
+            { id: 1, title: "Asistente de Sistema", category: "proyecto", content: "Ayúdame a estructurar la información de forma clara." }
+        ];
+
+        // Estado para almacenar el Historial Ordenado de Respuestas Cohere
+        let cohereHistory = JSON.parse(localStorage.getItem('cohereHistory')) || [];
+
+        function changeLanguage(lang) {
+            currentLang = lang; const t = translations[lang]; document.documentElement.dir = t.direction;
+            document.getElementById('app-title').innerText = t.title; document.getElementById('form-heading').innerText = t.heading;
+            document.getElementById('lbl-title').innerText = t.lblTitle; document.getElementById('lbl-category').innerText = t.lblCategory;
+            document.getElementById('lbl-content').innerText = t.lblContent; document.getElementById('btn-save').innerText = t.btnSave;
+            document.getElementById('ai-title').innerText = t.aiTitle; document.getElementById('ai-desc').innerText = t.aiDesc;
+            document.getElementById('btn-ask-ai').innerText = t.aiBtn; document.getElementById('tab-all').innerText = t.all;
+            document.getElementById('tab-img').innerText = t.img; document.getElementById('tab-code').innerText = t.code;
+            document.getElementById('tab-vid').innerText = t.vid; document.getElementById('tab-proj').innerText = t.proj;
+            
+            document.getElementById('th-name').innerText = t.thName; document.getElementById('th-category').innerText = t.thCategory;
+            document.getElementById('th-prompt').innerText = t.thPrompt; document.getElementById('th-actions').innerText = t.thActions;
+            document.getElementById('btn-copy-res').innerText = t.copyRes;
+
+            document.getElementById('lbl-tbl-prompts').innerText = t.tblPrompts;
+            document.getElementById('lbl-tbl-history').innerText = t.tblHistory;
+            document.getElementById('th-hist-name').innerText = t.thHistName;
+            document.getElementById('th-hist-prompt').innerText = t.thHistPrompt;
+            document.getElementById('th-hist-response').innerText = t.thHistResponse;
+            document.getElementById('th-hist-actions').innerText = t.thHistActions;
+
+            renderPrompts();
+            renderHistory();
+        }
+
+        function savePrompt(event) {
+            event.preventDefault();
+            const newPrompt = { id: Date.now(), title: document.getElementById('title').value, category: document.getElementById('category').value, content: document.getElementById('content').value };
+            prompts.unshift(newPrompt); localStorage.setItem('prompts', JSON.stringify(prompts));
+            document.getElementById('promptForm').reset(); renderPrompts();
+        }
+
+        function deletePrompt(id) { prompts = prompts.filter(p => p.id !== id); localStorage.setItem('prompts', JSON.stringify(prompts)); renderPrompts(); }
+
+        function copyToClipboard(content, button) {
+            navigator.clipboard.writeText(content).then(() => {
+                if(button) {
+                    const prev = button.innerText;
+                    button.innerText = translations[currentLang].copied;
+                    setTimeout(() => button.innerText = prev, 1200);
+                }
+            }).catch(err => console.error(err));
+        }
+
+        function copyCohereResponse(button) {
+            const responseText = document.getElementById('aiResponse').innerText;
+            if(!responseText || responseText.includes("Cohere pensando...")) return;
+            navigator.clipboard.writeText(responseText).then(() => {
+                const prev = button.innerText;
+                button.innerText = translations[currentLang].copied;
+                setTimeout(() => button.innerText = prev, 1200);
+            }).catch(err => console.error(err));
+        }
+
+        function sendToConsole(content, button) {
+            document.getElementById('aiInput').value = content; document.getElementById('aiInput').scrollIntoView({ behavior: 'smooth' });
+            if(button) { const prev = button.innerText; button.innerText = translations[currentLang].loaded; setTimeout(() => button.innerText = prev, 1200); }
+        }
+
+        async function runCohere() {
+            const promptText = document.getElementById('aiInput').value.trim(); 
+            const responseBox = document.getElementById('aiResponse');
+            const copyResBtn = document.getElementById('btn-copy-res');
+            if (!promptText) return;
+
+            responseBox.style.display = "block"; 
+            copyResBtn.style.display = "none";
+            responseBox.innerText = "Cohere pensando... ⏳";
+            
+            const url = "https://api.cohere.com/v1/chat";
+            try {
+                const response = await fetch(url, { 
+                    method: 'POST', 
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${COHERE_API_KEY}`
+                    }, 
+                    body: JSON.stringify({ 
+                        model: "command-r-plus-08-2024",
+                        message: promptText
+                    }) 
+                });
+                
+                const data = await response.json();
+                
+                if (data.message && !data.text) {
+                    responseBox.innerHTML = `<b style='color:#c53030;'>Error de Cohere:</b> ${data.message}`;
+                } else if (data.text) { 
+                    responseBox.innerText = data.text; 
+                    copyResBtn.style.display = "inline-block";
+                    
+                    // Guardar automáticamente en la nueva Tabla de Historial Ordenado
+                    saveToHistory(promptText, data.text);
+                } else { 
+                    responseBox.innerText = "Error inesperado en la respuesta."; 
+                }
+            } catch (error) { 
+                responseBox.innerText = "Error de red. Revisa tu conexión de internet."; 
+            }
+        }
+
+        // Guardar registro en el historial de respuestas
+        function saveToHistory(prompt, responseText) {
+            const indexNumber = cohereHistory.length + 1;
+            const newHistoryItem = {
+                id: Date.now(),
+                name: "Generación #" + indexNumber,
+                prompt: prompt,
+                response: responseText
+            };
+            cohereHistory.unshift(newHistoryItem); // Ordenado: El más nuevo arriba
+            localStorage.setItem('cohereHistory', JSON.stringify(cohereHistory));
+            renderHistory();
+        }
+
+        // Editar el nombre identificador del historial
+        function editHistoryName(id) {
+            const item = cohereHistory.find(h => h.id === id);
+            if(!item) return;
+            const newName = prompt(translations[currentLang].promptRename, item.name);
+            if(newName && newName.trim() !== "") {
+                item.name = newName.trim();
+                localStorage.setItem('cohereHistory', JSON.stringify(cohereHistory));
+                renderHistory();
+            }
+        }
+
+        // Eliminar del historial de respuestas
+        function deleteHistoryItem(id) {
+            cohereHistory = cohereHistory.filter(h => h.id !== id);
+            localStorage.setItem('cohereHistory', JSON.stringify(cohereHistory));
+            renderHistory();
+        }
+
+        function filterCategory(category) { currentCategory = category; document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active')); event.target.classList.add('active'); renderPrompts(); }
+
+        function renderPrompts() {
+            const tbody = document.getElementById('promptsTableBody'); tbody.innerHTML = '';
+            const filtered = currentCategory === 'todos' ? prompts : prompts.filter(p => p.category === currentCategory);
+            
+            filtered.forEach(p => {
+                const tr = document.createElement('tr');
+                let catLabel = p.category === 'imagen' ? translations[currentLang].img : p.category === 'codigo' ? translations[currentLang].code : p.category === 'video' ? translations[currentLang].vid : translations[currentLang].proj;
+                
+                tr.innerHTML = `
+                    <td><strong>${p.title}</strong></td>
+                    <td><span class="badge badge-${p.category}">${catLabel}</span></td>
+                    <td><div class="cell-content" onclick="sendToConsole(\`${p.content}\`, null)">${escapeHTML(p.content)}</div></td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn-action btn-clipboard" onclick="copyToClipboard(\`${p.content}\`, this)">${translations[currentLang].clipboard}</button>
+                            <button class="btn-action btn-copy" onclick="sendToConsole(\`${p.content}\`, this)">${translations[currentLang].copy}</button>
+                            <button class="btn-action btn-delete" onclick="deletePrompt(${p.id})">${translations[currentLang].delete}</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Renderizar la segunda tabla (Historial de respuestas)
+        function renderHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+            if(cohereHistory.length === 0) {
+                tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="4" style="text-align:center; color:var(--text-secondary); font-style:italic;">No hay respuestas en el historial aún.</td>`;
+                tbody.appendChild(tr);
+                return;
+            }
+
+            cohereHistory.forEach(h => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${escapeHTML(h.name)}</strong></td>
+                    <td><div class="cell-content" title="${escapeHTML(h.prompt)}">${escapeHTML(h.prompt)}</div></td>
+                    <td><div class="cell-content" title="${escapeHTML(h.response)}">${escapeHTML(h.response)}</div></td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn-action btn-clipboard" onclick="copyToClipboard(\`${h.response}\`, this)">${translations[currentLang].clipboard}</button>
+                            <button class="btn-action btn-edit" onclick="editHistoryName(${h.id})">✏️ ${translations[currentLang].edit}</button>
+                            <button class="btn-action btn-delete" onclick="deleteHistoryItem(${h.id})">❌ ${translations[currentLang].delete}</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function escapeHTML(str) { return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)); }
+        
+        changeLanguage('es');
+    </script>
+</body>
+</html>
